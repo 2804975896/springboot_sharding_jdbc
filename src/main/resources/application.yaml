@@ -1,0 +1,58 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: springboot_sharding_jdbc
+
+  shardingsphere:
+    datasource:
+      names: ds_0,ds_1
+      ds_0:
+        type: com.zaxxer.hikari.HikariDataSource
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        jdbc-url: jdbc:mysql://localhost:3306/ds_0?serverTimezone=UTC&useSSL=false
+        username: root
+        password: 123456
+      ds_1:
+        type: com.zaxxer.hikari.HikariDataSource
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        jdbc-url: jdbc:mysql://localhost:3306/ds_1?serverTimezone=UTC&useSSL=false
+        username: root
+        password: 123456
+
+    rules:
+      sharding:
+        tables:
+          t_order:
+            actual-data-nodes: ds_${0..1}.t_order_${0..1}
+
+            # 分库策略（你之前缺失的！）
+            database-strategy:
+              standard:
+                sharding-column: order_id
+                sharding-algorithm-name: database-inline
+
+            # 分表策略
+            table-strategy:
+              standard:
+                sharding-column: order_id
+                sharding-algorithm-name: table-inline
+
+        # 分片算法
+        sharding-algorithms:
+          database-inline:
+            type: INLINE
+            props:
+              algorithm-expression: ds_${order_id % 2}
+          table-inline:
+            type: INLINE
+            props:
+              algorithm-expression: t_order_${order_id % 2}
+
+    props:
+      sql-show: true
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
